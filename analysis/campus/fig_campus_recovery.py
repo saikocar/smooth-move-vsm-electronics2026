@@ -5,7 +5,7 @@ Output: ../../paper/figs/campus_recovery.pdf (.png) and the values per cell ../c
   (b) at an offset of 40 cm: steering-wheel rate vs. time until the correction has fully recovered. Normal route (filled) and route with a 40 s stop (open)
 Excluded laps are listed in EXCL. If a lap has several handovers inside the circle, only the first is used.
 Adding days: DAYS=20261128,20261129 (default: 20261128 only). Lap names are prefixed with the date before merging. For days after 2026-11-28, laps whose minimum speed around the handover is below VMIN (default 1.5 m/s) and
-  the laps listed in EXCL_<date> (e.g. EXCL_20261129=D07,S03) are excluded and printed. Output: cells_<dates joined by _>.csv. The figure is drawn from the merged values."""
+  the laps listed in EXCL_<date> (e.g. EXCL_20261129=D01) are excluded and printed. Output: cells_<dates joined by _>.csv. The figure is drawn from the merged values."""
 import os
 import numpy as np, pandas as pd
 import matplotlib

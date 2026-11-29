@@ -11,7 +11,7 @@ Scripts, simulation configuration and per-handover results for
 | `sil/` | Software-in-the-loop simulation: container definition, the ROS 1 packages that connect the vehicle simulator to the localization and control nodes of the bus, the launch and run scripts, and the scripts that produced the simulated results and figures. The routes of the test on the campus are in `sil/route/`. |
 | `analysis/tokoname/` | Processing of the field data of Tokoname (Supplementary Materials S1–S10 of the article). |
 | `analysis/campus/` | Processing of the tests on the campus (8, 28 and 29 November 2026): per-handover metrics, lateral acceleration, Table 6, figures, measured steering angle. |
-| `data/` | Per-handover results: `campus_20261108/` (Table 4), `campus_20261128/` (Table 6, Figure 14; randomized lap orders with their seeds), `campus_20261129/` (Table 6, Figure 14; second test day, see below), `sil/` (simulation runs). |
+| `data/` | Per-handover results: `campus_20261108/` (Table 4), `campus_20261128/` and `campus_20261129/` (the two test days of the recovery-law comparison; Table 6 and Figure 14 use both; the lap orders of 28 November with their seeds are in `campus_20261128/`), `sil/` (simulation runs). |
 
 ## Second campus test day (29 November 2026)
 
@@ -37,13 +37,12 @@ cp -r analysis/campus work/analysis/
 ln -s ../../data/campus_20261128 work/analysis/campus_20261128
 ln -s ../../data/campus_20261129 work/analysis/campus_20261129
 ln -s ../../data/sil/r2_campus_jerk_events.csv work/sil/
-ln -s ../../sil/route work/sil/route
 cd work/analysis/campus
 python3 table_campus2.py                                              # rows of Table 6
 DAYS=20261128,20261129 EXCL_20261129=D01 python3 fig_campus_recovery.py   # Figure 14 -> work/paper/figs/
 ```
 
-`table_campus2.py` also prints the lateral-acceleration ranges quoted in Section 3.6. The handover counts it prints include the additional parameters at 40 cm (j = 0.2, tau = 3 and 4 s), which are not in Table 6.
+Both days are needed: `table_campus2.py` reads the events of 28 and 29 November and the lateral acceleration of 29 November. `work/` is ignored by git. `table_campus2.py` also prints the lateral-acceleration ranges quoted in Section 3.6. The handover counts it prints include the additional parameters at 40 cm (j = 0.2, tau = 3 and 4 s), which are not in Table 6.
 
 ## What needs the recordings
 
@@ -60,7 +59,7 @@ Analysis: Python 3 with numpy, pandas, matplotlib and scipy; `rosbags` for the s
 
 ## Running the simulation
 
-The simulation runs the ROS 1 (Melodic) Autoware.AI nodes of the bus in a container (`sil/Containerfile`). The source of the vehicle software is not included; `sil/make_ws.sh` lists the packages it builds. `sil/patched/localizer_smooth_transition.cpp` is the VSM node in the version used in Tokoname, with one change to the original vehicle source: four local variables of the timer callback that returns the correction (`callbackReturnTimer`) were made `static`, because they were assigned only on the first call and read uninitialized on later calls. `sil/run_one.sh <name> <roslaunch arguments>` runs one case and writes a CSV of the poses, the selected source, the corrections and the steering command at 100 Hz.
+The simulation runs the ROS 1 (Melodic) Autoware.AI nodes of the bus in a container (`sil/Containerfile`). The source of the vehicle software is not included; `sil/make_ws.sh` lists the packages it builds. Two versions of the VSM node are used in the simulation (selected by the launch argument `smooth_type`). `sil/patched/localizer_smooth_transition_v2.cpp` is identical to `node/localizer_smooth_transition.cpp`, the version used on the campus; it is used for the comparison of recovery laws and for the simulation of the campus route (`sil/r2_profiles*.sh`, `sil/r2_campus*.sh`, `sil/r2_p3_isolate.sh`). `sil/patched/localizer_smooth_transition.cpp` (the default of `sil.launch`, used by `sil/r2_compare.sh` for direct switching versus VSM at the speeds of Tokoname) is the VSM node in the version used in Tokoname, with one change to the original vehicle source: four local variables of the timer callback that returns the correction (`callbackReturnTimer`) were made `static`, because they were assigned only on the first call and read uninitialized on later calls. `sil/run_one.sh <name> <roslaunch arguments>` runs one case and writes a CSV of the poses, the selected source, the corrections and the steering command at 100 Hz.
 
 ## Status
 
