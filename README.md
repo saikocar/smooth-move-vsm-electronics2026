@@ -42,7 +42,7 @@ python3 table_campus2.py                                              # rows of 
 DAYS=20261128,20261129 EXCL_20261129=D01 python3 fig_campus_recovery.py   # Figure 14 -> work/paper/figs/
 ```
 
-Both days are needed: `table_campus2.py` reads the events of 28 and 29 November and the lateral acceleration of 29 November. `work/` is ignored by git. `table_campus2.py` also prints the lateral-acceleration ranges quoted in Section 3.6. The handover counts it prints include the additional parameters at 40 cm (j = 0.2, tau = 3 and 4 s), which are not in Table 6.
+Both days are needed: `table_campus2.py` reads the events of 28 and 29 November and the lateral acceleration of 29 November. `work/` is ignored by git. `table_campus2.py` also prints the lateral-acceleration ranges quoted in Section 3.6. It prints the number of handovers in Table 6 (129) and, separately, those with the additional parameters at 40 cm (j = 0.2, tau = 3 and 4 s), which are not in Table 6.
 
 ## What needs the recordings
 

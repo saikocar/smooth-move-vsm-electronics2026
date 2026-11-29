@@ -30,8 +30,11 @@ for pt, to, name in (('A', 'GNSS', 'Handover A (straight section)'), ('B', 'LiDA
         r = E[(E.to == to) & (E.law == law) & (E.par == par) & (E.offset_cm >= 10)].recovery_s
         row.append('%.1f--%.1f' % (r.min(), r.max()))
         print(' & '.join(row) + r' \\')
-n = E.groupby(['to', 'law', 'par', 'offset_cm']).size()
-print('repetitions per cell: %d--%d, handovers %d (A %d / B %d)' % (n.min(), n.max(), len(E), (E.to == 'GNSS').sum(), (E.to == 'LiDAR/NDT').sum()))
+T6 = E[[(l, p) in {(l0, p0) for l0, p0, _ in LAW} for l, p in zip(E.law, E.par)]]   # only the three settings of Table 6
+n = T6.groupby(['to', 'law', 'par', 'offset_cm']).size()
+print('Table 6: repetitions per cell %d--%d, handovers %d (A %d / B %d)' % (n.min(), n.max(), len(T6), (T6.to == 'GNSS').sum(), (T6.to == 'LiDAR/NDT').sum()))
+X = E.drop(T6.index)
+print('additional settings at 40 cm, not in Table 6: %d handovers %s' % (len(X), X.groupby(['law', 'par']).size().to_dict()))
 print('minimum speed at B: %.2f--%.2f m/s, at A: %.2f--%.2f' % (E[E.to == 'LiDAR/NDT'].vmin.min(), E[E.to == 'LiDAR/NDT'].vmin.max(), E[E.to == 'GNSS'].vmin.min(), E[E.to == 'GNSS'].vmin.max()))
 print('maximum of |difference| - injected offset: %.1f cm' % (np.abs(np.abs(E.dd_cm) - E.offset_cm)[E.to == 'LiDAR/NDT'].max()))
 # lateral acceleration (2026-11-29 only, ISA-100C)
