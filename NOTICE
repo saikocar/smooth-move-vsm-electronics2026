@@ -1,0 +1,7 @@
+Virtual Sensor Mounting (Smooth Move): code and data for the Electronics article
+Copyright 2026 Saitama Institute of Technology and the authors of the article
+
+Code in this repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+The data in data/ are licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/).
+
+The VSM node (node/, sil/patched/) and the message definitions (sil/msg_2022/) are adapted from the vehicle software of the authors' laboratory, which is based on Autoware.AI (https://github.com/autowarefoundation/autoware_ai), licensed under the Apache License, Version 2.0.

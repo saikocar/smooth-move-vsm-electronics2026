@@ -1,0 +1,9 @@
+# Smooth Move SIL: environment that runs the 2022 Tokoname ROS 1 (melodic) code unchanged
+FROM docker.io/library/ros:melodic-ros-base-bionic
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    python-catkin-tools python-pip python-numpy python-yaml libeigen3-dev \
+    ros-melodic-tf ros-melodic-tf2 ros-melodic-tf2-ros ros-melodic-tf2-geometry-msgs ros-melodic-pcl-ros \
+    ros-melodic-jsk-recognition-msgs ros-melodic-jsk-rviz-plugins ros-melodic-derived-object-msgs \
+    ros-melodic-radar-msgs ros-melodic-mobileye-560-660-msgs ros-melodic-roslint ros-melodic-rostest \
+    ros-melodic-visualization-msgs ros-melodic-diagnostic-msgs ros-melodic-rosbag git cmake build-essential \
+ && (apt-get install -y ros-melodic-qpoases-vendor || true) && rm -rf /var/lib/apt/lists/*

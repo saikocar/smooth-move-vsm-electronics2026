@@ -1,0 +1,5 @@
+# 2026-11-28: 4 additional laps (route without stop), for cells with a large spread and cells with only one run. seed 202611284
+R1 exp 2 -0.20 first-order τ=2 s 20 cm (experiment 1, 3rd run)
+R2 rate - 0.00 VSM 0 cm (experiment 1, 3rd run)
+R3 exp 4 -0.40 first-order τ=4 s 40 cm (experiment 2, 2nd run)
+R4 exp 3 -0.40 first-order τ=3 s 40 cm (experiment 2, 2nd run)

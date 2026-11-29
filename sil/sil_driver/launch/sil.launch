@@ -1,0 +1,179 @@
+<?xml version="1.0"?>
+<!-- Smooth Move SIL: starts the 2022 Tokoname vehicle nodes with the arguments of the Tokoname start-up script (all_boot, 2022-10-21) -->
+<launch>
+  <arg name="compensation" default="true"/>   <!-- false: the Smooth Move correction is not delivered to the localizer (handover without correction) -->
+  <arg name="conn_pkg" default="sil_connector"/>  <!-- sil_connector: the vehicle source rebuilt with the same -O2 as on the vehicle (Smooth Move only: static added to 4 uninitialized variables) / sil_vehicle_bin: the vehicle executables themselves -->
+  <arg name="dd" default="0.0"/>
+  <arg name="speed_kmh" default="0.0"/>
+  <arg name="switch_mode" default="smooth"/>  <!-- smooth: Smooth Move / route_direct: the direct handover used before Smooth Move, by the per-point fusion_select of the route -->
+  <arg name="gnss_inline" default="true"/>  <!-- true: the GNSS correction is applied in one node as by gnss_matching on the vehicle, and the 4 topics are published at once -->
+  <arg name="gnss_yaw_correction_deg" default="0.1"/>  <!-- Tokoname setting. 0 removes the 0.1 deg heading step at the handover -->
+  <arg name="dpsi_deg" default="0.0"/>
+  <arg name="start_wp" default="1300"/>
+  <arg name="end_wp" default="1650"/>
+  <arg name="out_csv" default="/out/sil.csv"/>
+  <arg name="smooth_type" default="localizer_smooth_transition"/>  <!-- localizer_smooth_transition_v2: 2026-11-07 version -->
+  <arg name="route_csv" default="/sil/route/use1_aeon_boatracego.csv"/>
+  <arg name="steer_time_delay" default="0.0"/>
+  <arg name="steer_time_constant" default="0.6"/>
+  <arg name="steer_rate_lim" default="10.0"/>
+  <arg name="recovery_mode" default="rate"/>  <!-- rate: as on the vehicle (fixed rate) / fixed_time: linear interpolation over a fixed time / exponential: first-order lag -->
+  <arg name="recovery_time_s" default="2.0"/>
+  <arg name="recovery_tau_s" default="2.0"/>
+  <arg name="rate_d" default="-1.0"/>  <!-- if positive, overrides the lateral recovery rate [m/s] (vehicle: 0.1) -->
+  <arg name="rate_psi_deg" default="-1.0"/>  <!-- if positive, overrides the heading recovery rate [deg/s] (vehicle: 0.1) -->
+  <arg name="use_pose_diff" default="true"/>  <!-- 2026-11-07 version: measures the difference directly from the two poses -->
+  <arg name="wait_corrected_pose" default="true"/>  <!-- 2026-11-07 version: switches after receiving the corrected position twice -->
+  <arg name="smooth_acc_d" default="0.05"/>  <!-- acceleration limit of smooth (quintic polynomial) [m/s^2] -->
+  <arg name="smooth_acc_psi_deg" default="0.05"/>  <!-- same [deg/s^2] -->
+  <arg name="jerk_d" default="0.1"/>  <!-- jerk limit of jerk (jerk-limited profile = clothoid) [m/s^3] -->
+  <arg name="jerk_psi_deg" default="0.1"/>  <!-- same [deg/s^3] -->
+
+  <param name="/vehicle_info/wheel_base" value="4.4"/>
+
+  <!-- vehicle simulator (wf_simulator from Autoware). The true position is published on /sim/*, separate from /current_pose of the vehicle software -->
+  <node pkg="wf_simulator" type="wf_simulator" name="wf_simulator" output="log">
+    <param name="loop_rate" value="100.0"/>
+    <param name="simulation_frame_id" value="sim_base_link"/>
+    <param name="map_frame_id" value="map"/>
+    <param name="initialize_source" value="RVIZ"/>
+    <param name="sim_pose_name" value="/sim/true_pose"/>
+    <param name="sim_lidar_pose_name" value="/sim/lidar_pose"/>
+    <param name="sim_velocity_name" value="/sim/true_twist"/>
+    <param name="sim_vehicle_status_name" value="/vehicle_status"/>
+    <param name="vehicle_model_type" value="DELAY_STEER"/>
+    <param name="vel_lim" value="30.0"/>
+    <param name="steer_lim" value="0.6109"/>  <!-- 35 deg (same as steer_lim_deg of the MPC) -->
+    <param name="accel_rate" value="1.0"/>
+    <param name="steer_rate_lim" value="$(arg steer_rate_lim)"/>
+    <param name="vel_time_delay" value="0.25"/>
+    <param name="vel_time_constant" value="0.61"/>
+    <param name="steer_time_delay" value="$(arg steer_time_delay)"/>
+    <param name="steer_time_constant" value="$(arg steer_time_constant)"/>
+    <param name="add_measurement_noise" value="false"/>
+  </node>
+
+  <!-- correction (both GNSS and NDT use pose_corrector with the same formula as the vehicle; on the GNSS side the same formula as the correction in gnss_matching) -->
+  <node pkg="$(arg conn_pkg)" type="pose_corrector" name="pose_corrector_ndt" output="log"/>
+  <node unless="$(arg gnss_inline)" pkg="$(arg conn_pkg)" type="pose_corrector" name="pose_corrector_gnss" output="log">
+    <remap from="/ndt_pose_orig" to="/RTK_gnss_pose_orig"/>
+    <remap from="/ndt_pose" to="/RTK_gnss_pose"/>
+    <remap from="/smooth_transition_correct_ndt" to="/smooth_transition_correct_gnss"/>
+    <remap from="/ndt_localizer_correct" to="/gnss_localizer_correct"/>
+  </node>
+
+  <!-- localization source selection (Tokoname arguments) -->
+  <node pkg="$(arg conn_pkg)" type="localizer_switch" name="localizer_switch" output="log">
+    <remap if="$(eval conn_pkg == 'sil_vehicle_bin')" from="/waypoint_param" to="/waypoint_param_202301"/>
+    <param name="base_link_pose1" value="/ndt_pose"/>
+    <param name="estimate_twist1" value="/ndt_estimate_twist"/>
+    <param name="localizer_pose1" value="/ndt_pose"/>
+    <param name="alignment_mechanism1" value="0"/>
+    <param name="ndt_status1" value="/ndt_stat"/>
+    <param name="base_link_pose2" value="/RTK_gnss_pose"/>
+    <param name="estimate_twist2" value="/gnss_estimate_twist"/>
+    <param name="localizer_pose2" value="/gnss_localizer_pose"/>
+    <param name="alignment_mechanism2" value="1"/>
+    <param name="gnss_deviation2" value="/gnss_standard_deviation"/>
+  </node>
+
+  <!-- Smooth Move. Without correction, the correction output is remapped to a dead end (the handover command and timing are unchanged) -->
+  <node pkg="$(arg conn_pkg)" type="$(arg smooth_type)" name="localizer_smooth_transition" output="log">
+    <remap if="$(eval conn_pkg == 'sil_vehicle_bin')" from="/waypoint_param" to="/waypoint_param_202301"/>
+    <remap if="$(eval not compensation)" from="/smooth_transition_correct_ndt" to="/sil/discarded_correct_ndt"/>
+    <remap if="$(eval not compensation)" from="/smooth_transition_correct_gnss" to="/sil/discarded_correct_gnss"/>
+    <param name="sil_recovery_mode" value="$(arg recovery_mode)"/>
+    <param name="recovery_mode" value="$(arg recovery_mode)"/>
+    <param name="use_pose_diff" value="$(arg use_pose_diff)"/>
+    <param name="wait_corrected_pose" value="$(arg wait_corrected_pose)"/>  <!-- the 2026-11-07 version (v2) reads ~recovery_mode -->
+    <param name="recovery_time_s" value="$(arg recovery_time_s)"/>
+    <param name="recovery_tau_s" value="$(arg recovery_tau_s)"/>
+    <param name="smooth_acc_d" value="$(arg smooth_acc_d)"/>
+    <param name="smooth_acc_psi_deg" value="$(arg smooth_acc_psi_deg)"/>
+    <param name="jerk_d" value="$(arg jerk_d)"/>
+    <param name="jerk_psi_deg" value="$(arg jerk_psi_deg)"/>
+    <param name="rate_d" value="$(arg rate_d)"/>
+    <param name="rate_psi_deg" value="$(arg rate_psi_deg)"/>
+    <param name="sil_recovery_time_s" value="$(arg recovery_time_s)"/>
+    <param name="sil_recovery_tau_s" value="$(arg recovery_tau_s)"/>
+    <param name="sil_rate_d" value="$(arg rate_d)"/>
+    <param name="sil_rate_psi_deg" value="$(arg rate_psi_deg)"/>
+  </node>
+
+  <!-- lateral offset from the route (for GNSS and NDT, from the corrected positions) -->
+  <node pkg="lookahead_ratio_magn" type="lookahead_ratio_magn" name="lookahead_ratio_magn_ndt" output="log">
+    <remap from="/difference_to_waypoint_distance" to="/difference_to_waypoint_distance_ndt"/>
+    <remap from="/lookahead_ratio_magn" to="/lookahead_ratio_magn_ndt"/>
+    <remap from="/current_pose" to="/ndt_pose"/>
+    <remap from="/current_velocity" to="/ndt_estimate_twist"/>
+  </node>
+  <node pkg="lookahead_ratio_magn" type="lookahead_ratio_magn" name="lookahead_ratio_magn_gnss" output="log">
+    <remap from="/difference_to_waypoint_distance" to="/difference_to_waypoint_distance_gnss"/>
+    <remap from="/lookahead_ratio_magn" to="/lookahead_ratio_magn_gnss"/>
+    <remap from="/current_pose" to="/RTK_gnss_pose"/>
+    <remap from="/current_velocity" to="/gnss_estimate_twist"/>
+  </node>
+
+  <!-- MPC (Tokoname arguments unchanged) -->
+  <include file="$(find mpc_follower)/launch/mpc_follower.launch">
+    <arg name="ns" value="/"/>
+    <arg name="show_debug_info" value="False"/>
+    <arg name="ctrl_period" value="0.01"/>
+    <arg name="traj_resample_dist" value="0.1"/>
+    <arg name="enable_yaw_recalculation" value="True"/>
+    <arg name="admisible_position_error" value="5.0"/>
+    <arg name="admisible_yaw_error_deg" value="90.0"/>
+    <arg name="enable_path_smoothing" value="True"/>
+    <arg name="path_smoothing_times" value="1"/>
+    <arg name="path_filter_moving_ave_num" value="35"/>
+    <arg name="curvature_smoothing_num" value="35"/>
+    <arg name="steering_lpf_cutoff_hz" value="3.0"/>
+    <arg name="qp_solver_type" value="unconstraint_fast"/>
+    <arg name="qpoases_max_iter" value="500"/>
+    <arg name="vehicle_model_type" value="kinematics"/>
+    <arg name="mpc_prediction_horizon" value="70"/>
+    <arg name="mpc_prediction_sampling_time" value="0.1"/>
+    <arg name="mpc_weight_lat_error" value="0.1"/>
+    <arg name="mpc_weight_heading_error" value="0.0"/>
+    <arg name="mpc_weight_heading_error_squared_vel_coeff" value="0.3"/>
+    <arg name="mpc_weight_steering_input" value="1.0"/>
+    <arg name="mpc_weight_steering_input_squared_vel_coeff" value="0.25"/>
+    <arg name="mpc_weight_lat_jerk" value="0.0"/>
+    <arg name="mpc_weight_terminal_lat_error" value="10.0"/>
+    <arg name="mpc_weight_terminal_heading_error" value="0.1"/>
+    <arg name="mpc_zero_ff_steer_deg" value="2.0"/>
+    <arg name="delay_compensation_time" value="0.0"/>
+    <arg name="vehicle_model_steer_tau" value="0.6"/>
+    <arg name="vehicle_model_wheelbase" value="4.4"/>
+    <arg name="steer_lim_deg" value="35.0"/>
+    <arg name="steering_gear_ratio" value="20.0"/>
+  </include>
+
+  <!-- command chain: cmd_selector -> twist_filter -> twist_gate -> /vehicle_cmd (on the vehicle, from here to CAN) -->
+  <include file="$(find cmd_selector)/launch/cmd_selector.launch"/>
+  <include file="$(find twist_filter)/launch/twist_filter.launch">
+    <arg name="wheel_base" value="4.4"/>
+    <arg name="lateral_accel_limit" value="5.0"/>
+    <arg name="lateral_jerk_limit" value="5.0"/>
+    <arg name="lowpass_gain_linear_x" value="0.0"/>
+    <arg name="lowpass_gain_angular_z" value="0.0"/>
+    <arg name="lowpass_gain_steering_angle" value="0.0"/>
+    <arg name="loop_rate" value="30.0"/>
+    <arg name="use_decision_maker" value="False"/>
+  </include>
+
+  <node pkg="sil_driver" type="sil_driver.py" name="sil_driver" output="screen" required="true">
+    <param name="route_csv" value="$(arg route_csv)"/>
+    <param name="param_init_h" value="/src_ros1/autoware/core_planning/waypoint_maker/include/waypoint_loader/waypoint_param_init.h"/>
+    <param name="dd" value="$(arg dd)"/>
+    <param name="speed_kmh" value="$(arg speed_kmh)"/>
+    <param name="switch_mode" value="$(arg switch_mode)"/>
+    <param name="gnss_inline_correct" value="$(arg gnss_inline)"/>
+    <param name="gnss_yaw_correction_deg" value="$(arg gnss_yaw_correction_deg)"/>
+    <param name="dpsi_deg" value="$(arg dpsi_deg)"/>
+    <param name="start_wp" value="$(arg start_wp)"/>
+    <param name="end_wp" value="$(arg end_wp)"/>
+    <param name="out_csv" value="$(arg out_csv)"/>
+    <param if="$(eval conn_pkg == 'sil_vehicle_bin')" name="old_wparam_msg" value="/sil/msg_2022/WaypointParam_202301.msg"/>
+  </node>
+</launch>

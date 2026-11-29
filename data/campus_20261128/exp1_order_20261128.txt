@@ -1,0 +1,18 @@
+# Remaining laps of experiment 1 (2026-11-28), shuffled with python random.seed(20261128). 17 laps
+20 jerk 0.1 -0.10 clothoid j=0.1 10 cm
+21 exp 2 -0.30 first-order τ=2 s 30 cm
+22 rate  -0.10 VSM 10 cm
+23 exp 2 -0.20 first-order τ=2 s 20 cm
+24 exp 2 -0.10 first-order τ=2 s 10 cm
+25 jerk 0.1 0.00 clothoid j=0.1 0 cm
+26 rate  -0.20 VSM 20 cm
+27 rate  -0.30 VSM 30 cm
+28 jerk 0.1 -0.30 clothoid j=0.1 30 cm
+29 rate  -0.30 VSM 30 cm
+30 exp 2 0.00 first-order τ=2 s 0 cm
+31 rate  0.00 VSM 0 cm
+32 rate  -0.10 VSM 10 cm
+33 exp 2 -0.20 first-order τ=2 s 20 cm
+34 exp 2 0.00 first-order τ=2 s 0 cm
+35 rate  -0.20 VSM 20 cm
+36 exp 2 -0.30 first-order τ=2 s 30 cm

@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>sil_vehicle_bin</name><version>0.0.1</version>
+  <description>Points roslaunch at the executables built on the Rainbow vehicle (2023-01-15, from the 2022-10 sources): localizer_smooth_transition, localizer_switch, pose_corrector. Mounted at /vb.</description>
+  <maintainer email="dw@sit.ac.jp">Daishi Watabe</maintainer><license>Apache 2.0</license>
+  <buildtool_depend>catkin</buildtool_depend>
+</package>

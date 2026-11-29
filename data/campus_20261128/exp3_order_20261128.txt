@@ -1,0 +1,19 @@
+# Experiment 3 (2026-11-28): route with a 40 s stop (ROUTE=stop40). 3 recovery laws x 3 offsets x 2 runs. All 9 laps of run 1 first, then the 9 laps of run 2 (randomized within each block, seed 202611283)
+E3-01 rep1 exp 5 -0.10 first-order τ=5 s 10 cm
+E3-02 rep1 jerk 0.1 -0.40 clothoid j=0.1 40 cm
+E3-03 rep1 exp 5 -0.40 first-order τ=5 s 40 cm
+E3-04 rep1 rate - -0.20 VSM 20 cm
+E3-05 rep1 jerk 0.1 -0.20 clothoid j=0.1 20 cm
+E3-06 rep1 rate - -0.10 VSM 10 cm
+E3-07 rep1 exp 5 -0.20 first-order τ=5 s 20 cm
+E3-08 rep1 rate - -0.40 VSM 40 cm
+E3-09 rep1 jerk 0.1 -0.10 clothoid j=0.1 10 cm
+E3-10 rep2 jerk 0.1 -0.40 clothoid j=0.1 40 cm
+E3-11 rep2 jerk 0.1 -0.20 clothoid j=0.1 20 cm
+E3-12 rep2 exp 5 -0.10 first-order τ=5 s 10 cm
+E3-13 rep2 exp 5 -0.40 first-order τ=5 s 40 cm
+E3-14 rep2 rate - -0.20 VSM 20 cm
+E3-15 rep2 rate - -0.10 VSM 10 cm
+E3-16 rep2 exp 5 -0.20 first-order τ=5 s 20 cm
+E3-17 rep2 rate - -0.40 VSM 40 cm
+E3-18 rep2 jerk 0.1 -0.10 clothoid j=0.1 10 cm
